@@ -40,3 +40,21 @@ python -m pytest -q tests && python evaluate.py
 - The AI step ran with the offline reviewer, not a live model; no API key was used. The review and test numbers come from the checks and the generator, not from a model.
 - The PHI patterns are for US formats and this insurer's ID style. Free-text names are caught only after a label such as `member:` or `patient:`.
 - Test data only: no real claims, members or company code. Not connected to GitHub pull requests; the CI job runs the reviewer on its own diff.
+
+## Data tracing and exposure detection (`devassist/datasec.py`)
+Finds sensitive data before it leaks:
+1. **Classify.** Each source column is labelled from its sample values (SSN, email, phone, date of birth, IP, card numbers with a checksum check). Column names are only a tie-breaker, because half the test columns have meaningless names.
+2. **Trace.** Every SQL job is parsed (sqlglot) into column-level lineage edges, through joins and aliases.
+3. **Carry the label downstream.** It does not pass through functions that protect the value (sha2, mask, tokenize) or collapse it (COUNT).
+4. **Report.** It flags every sensitive column that reaches a public dashboard, a log table or a partner export, with the full path and the jobs that moved it.
+5. **Score.** One data-security number: the share of sensitive columns in risky places that are protected.
+
+Measured (`python eval_datasec.py`, generated data estates):
+
+| Check | Result |
+|---|---|
+| Classifier: 500 sensitive and 500 plain columns, values only (no helpful names) | **500 of 500** found, **0 of 500** plain columns flagged |
+| Estate of 8,078 tables, 6,077 jobs, 29,010 lineage edges | **1,290 of 1,290** planted exposures found, every one with the exact path. **0** false reports. **0 of 2,707** hashed or counted flows reported. 3.7 s |
+| Estate of 79,960 tables, 59,959 jobs, 286,510 edges | **13,233 of 13,233** found with exact paths, **0** false reports, 34.5 s on one core |
+
+Limits: generated estates in one SQL style (INSERT ... SELECT with joins). Views, UDFs, Spark jobs and dynamic SQL are not traced. The sample-value classifier only knows the formats listed.

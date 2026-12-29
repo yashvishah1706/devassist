@@ -1,0 +1,38 @@
+{
+ "classifier": {
+  "sensitive_columns": 500,
+  "found_from_values_alone": 500,
+  "plain_columns": 500,
+  "plain_flagged": 0
+ },
+ "estate_2k": {
+  "source_tables": 2000,
+  "tables": 8078,
+  "jobs": 6077,
+  "lineage_edges": 29010,
+  "planted_exposures": 1290,
+  "found": 1290,
+  "false_reports": 0,
+  "exact_path": 1290,
+  "protected_or_aggregated_flows": 2707,
+  "protected_wrongly_reported": 0,
+  "unparsed_jobs": 0,
+  "score": 0.51,
+  "seconds": 3.74
+ },
+ "estate_20k": {
+  "source_tables": 20000,
+  "tables": 79960,
+  "jobs": 59959,
+  "lineage_edges": 286510,
+  "planted_exposures": 13233,
+  "found": 13233,
+  "false_reports": 0,
+  "exact_path": 13233,
+  "protected_or_aggregated_flows": 26738,
+  "protected_wrongly_reported": 0,
+  "unparsed_jobs": 0,
+  "score": 0.506,
+  "seconds": 34.54
+ }
+}
