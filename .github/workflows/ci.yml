@@ -8,7 +8,7 @@ jobs:
         with: {fetch-depth: 2}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -q pytest
+      - run: pip install -q pytest "sqlglot==30.*"
       - name: Regenerate tests from the business rules
         run: |
           python -m devassist.cli testgen claims.adjudicate:adjudicate tests/generated
