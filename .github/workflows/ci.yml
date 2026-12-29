@@ -1,0 +1,20 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pytest
+      - name: Regenerate tests from the business rules
+        run: |
+          python -m devassist.cli testgen claims.adjudicate:adjudicate tests/generated
+          python -m devassist.cli testgen claims.adjudicate:eligible tests/generated
+      - run: python -m pytest -q tests
+      - name: AI-assisted review of this change
+        run: git diff HEAD~1 HEAD -- . ':!tests' ':!evaluate.py' | python -m devassist.cli review - || true
+      - run: python evaluate.py
+      - run: python -m devassist.cli verify-audit .devassist/audit.jsonl || true

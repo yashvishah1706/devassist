@@ -1,0 +1,31 @@
+{
+ "privacy_guard": {
+  "lines_with_phi": 2000,
+  "redacted": 2000,
+  "missed_by_kind": {},
+  "clean_lines": 1000,
+  "false_flags": 0,
+  "restore_roundtrip": true
+ },
+ "pr_review": {
+  "planted": 150,
+  "caught": 150,
+  "missed": {},
+  "clean_changes": 150,
+  "clean_blocked": 0,
+  "extra_codes_on_bad": 0
+ },
+ "generated_tests": {
+  "generated": 13,
+  "hand_written": 3,
+  "mutants": 14,
+  "survived_generated": [
+   "run-out 31 days"
+  ]
+ },
+ "audit": {
+  "intact_verified": true,
+  "tampers": 50,
+  "detected": 50
+ }
+}
