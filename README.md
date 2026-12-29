@@ -58,3 +58,22 @@ Measured (`python eval_datasec.py`, generated data estates):
 | Estate of 79,960 tables, 59,959 jobs, 286,510 edges | **13,233 of 13,233** found with exact paths, **0** false reports, 34.5 s on one core |
 
 Limits: generated estates in one SQL style (INSERT ... SELECT with joins). Views, UDFs, Spark jobs and dynamic SQL are not traced. The sample-value classifier only knows the formats listed.
+
+## DataTrace advanced: code tracing, live guard, auto-fix, scale
+
+- `devassist/codetrace.py` follows sensitive fields through Python service code (variables, f-strings, `format()`, helper functions) into logs, HTTP responses and third-party analytics calls. Hashing/masking calls stop the trace.
+- `devassist/policy.py` has a write-time `Guard` that refuses raw sensitive columns headed to dashboards, logs or partner exports, and `fix_sql` that rewrites a leaking job to hash the column.
+- `datasec.Tracer` re-parses only jobs whose SQL changed and spreads parsing across worker processes.
+
+`python3 eval_datasec_adv.py` (test data, results in `results/datasec_advanced.json`):
+
+| Check | Result |
+|---|---|
+| Code files with a planted leak | 200/200 found |
+| Safe look-alike files (hashed, masked, counts, flags) | 0/200 flagged |
+| Live guard, 100,000 writes | 15,014/15,014 bad writes blocked, 0 wrong, 1.57 µs per check |
+| Auto-fix on a 2,000-source estate | 1,083 jobs rewritten, 1,290 leaks to 0, re-scan clean |
+| Full trace, 59,959 jobs | 46.0 s on 1 worker, 19.4 s on 2 (same 13,233 leaks) |
+| Re-trace after 1% of jobs change | 599 re-parsed, 4.3 s |
+
+Limits: Python code tracing follows one helper level deep and only the names it knows; the guard trusts the labels and lineage it is given; only one SQL style is parsed.

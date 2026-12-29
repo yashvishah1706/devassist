@@ -1,0 +1,69 @@
+{
+ "code_tracing": {
+  "files_with_leak": 200,
+  "found": 200,
+  "missed": 0,
+  "safe_files": 200,
+  "false_reports": 0,
+  "by_kind": {
+   "format_call": [
+    25,
+    25
+   ],
+   "http_jsonify": [
+    27,
+    27
+   ],
+   "print_fstring": [
+    28,
+    28
+   ],
+   "helper": [
+    26,
+    26
+   ],
+   "third_party": [
+    28,
+    28
+   ],
+   "log_direct": [
+    28,
+    28
+   ],
+   "http_dict": [
+    23,
+    23
+   ],
+   "var_chain": [
+    15,
+    15
+   ]
+  }
+ },
+ "runtime_guard": {
+  "writes": 100000,
+  "should_block": 15014,
+  "blocked_correctly": 15014,
+  "wrong_decisions": 0,
+  "microseconds_per_check": 1.57
+ },
+ "auto_fix": {
+  "exposures_before": 1290,
+  "jobs_rewritten": 1083,
+  "exposures_after": 0,
+  "score_before": 0.51,
+  "score_after": 1.0,
+  "unparsed_after": 0,
+  "example_fix": "INSERT INTO sink_0 SELECT p.id AS id, SHA2(p.phone_8, 256) AS out_phone_8, SHA2(p.c617, 256) AS out_c617, p.c775 AS out_c775, p.count_6 AS out_count_6 FROM wh_0_0 AS p GROUP BY p.id"
+ },
+ "scale": {
+  "jobs": 59959,
+  "full_trace_seconds_1_worker": 46.0,
+  "found_1_worker": 13233,
+  "full_trace_seconds_2_worker": 19.4,
+  "found_2_worker": 13233,
+  "changed_jobs": 599,
+  "reparsed": 599,
+  "incremental_seconds": 4.3
+ }
+}

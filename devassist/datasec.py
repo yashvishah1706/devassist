@@ -118,14 +118,22 @@ def scan(tables: dict[str, dict], jobs: dict[str, str]) -> Report:
         for col, samples in info["columns"].items():
             if (kind := classify_column(col, samples)):
                 rep.sensitive_sources[f"{t}.{col}"] = kind
+    edges, bad = _parse_chunk(list(jobs.items()))
+    return _propagate(tables, [e for es in edges.values() for e in es], bad, rep)
+
+
+def _propagate(tables, all_edges, unparsed, rep: Report | None = None) -> Report:
+    if rep is None:
+        rep = Report()
+        for t, info in tables.items():
+            for col, samples in info["columns"].items():
+                if (kind := classify_column(col, samples)):
+                    rep.sensitive_sources[f"{t}.{col}"] = kind
+    rep.unparsed_jobs = list(unparsed)
     graph = defaultdict(list)
-    for jid, sql in jobs.items():
-        try:
-            for e in lineage(jid, sql):
-                graph[e.src].append(e)
-                rep.edges += 1
-        except Exception:
-            rep.unparsed_jobs.append(jid)
+    for e in all_edges:
+        graph[e.src].append(e)
+        rep.edges += 1
     # Breadth-first from each sensitive column; stop at protecting functions.
     reached: dict[str, tuple[list[str], list[str], str]] = {}
     protected_hits: set[str] = set()
@@ -150,3 +158,50 @@ def scan(tables: dict[str, dict], jobs: dict[str, str]) -> Report:
     rep.sensitive_in_risky = len(rep.exposures) + sum(1 for c in protected_hits if tables.get(c.split(".")[0], {}).get("sink") in RISKY and c not in reached)
     rep.protected_in_risky = rep.sensitive_in_risky - len(rep.exposures)
     return rep
+
+
+# ---------- incremental, parallel tracing ----------
+import hashlib
+from concurrent.futures import ProcessPoolExecutor
+
+
+def _parse_chunk(items):
+    out, bad = {}, []
+    for jid, sql in items:
+        try:
+            out[jid] = lineage(jid, sql)
+        except Exception:
+            bad.append(jid)
+    return out, bad
+
+
+class Tracer:
+    """Keeps each job's lineage keyed by a hash of its SQL, so a re-scan only
+    parses jobs that changed. Parsing can be spread over worker processes."""
+
+    def __init__(self):
+        self.cache: dict[str, tuple[str, list[Edge]]] = {}
+        self.unparsed: set[str] = set()
+
+    def update(self, jobs: dict[str, str], workers: int = 1) -> int:
+        todo = [(j, s) for j, s in jobs.items() if self.cache.get(j, ("",))[0] != hashlib.sha1(s.encode()).hexdigest()]
+        for gone in set(self.cache) - set(jobs):
+            del self.cache[gone]
+        if workers > 1 and len(todo) > 2000:
+            size = len(todo) // (workers * 4) + 1
+            chunks = [todo[i:i + size] for i in range(0, len(todo), size)]
+            with ProcessPoolExecutor(workers) as ex:
+                results = list(ex.map(_parse_chunk, chunks))
+        else:
+            results = [_parse_chunk(todo)]
+        sqls = dict(todo)
+        for edges, bad in results:
+            for j, e in edges.items():
+                self.cache[j] = (hashlib.sha1(sqls[j].encode()).hexdigest(), e)
+                self.unparsed.discard(j)
+            self.unparsed.update(bad)
+        return len(todo)
+
+    def report(self, tables: dict[str, dict]) -> Report:
+        jobs_edges = [e for _, es in self.cache.values() for e in es]
+        return _propagate(tables, jobs_edges, sorted(self.unparsed))
