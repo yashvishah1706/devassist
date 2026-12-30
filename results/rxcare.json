@@ -1,0 +1,74 @@
+{
+ "routing": {
+  "prescriptions": 3000,
+  "correct": 3000,
+  "truth_mix": {
+   "no_pa": 1937,
+   "submit": 478,
+   "needs_info": 585
+  },
+  "confusion": {
+   "no_pa->no_pa": 1937,
+   "submit->submit": 478,
+   "needs_info->needs_info": 585
+  },
+  "policy_found_first": 3000,
+  "reasons_given_for_missing_info": 585,
+  "per_second": 11903.0,
+  "tool_calls": 9000
+ },
+ "adherence": {
+  "patients": 3000,
+  "reminders": 846,
+  "overdue_over_3_days": 313,
+  "pdc_under_80pct": 846,
+  "clean_reminders_flagged": 0,
+  "seconds": 0.31
+ },
+ "clean_pa_drafts_flagged": 0,
+ "patient_data": {
+  "model_calls": 1324,
+  "names_sent": 0,
+  "phones_sent": 0,
+  "dobs_sent": 0,
+  "audit_entries": 1324,
+  "audit_chain_ok": [
+   true,
+   1324
+  ],
+  "drafts_with_name_restored": 478
+ },
+ "reviewer": {
+  "wrong_dose": {
+   "drafts": 478,
+   "caught": 478
+  },
+  "invented_trial": {
+   "drafts": 478,
+   "caught": 478
+  },
+  "wrong_dx": {
+   "drafts": 478,
+   "caught": 478
+  },
+  "no_citation": {
+   "drafts": 478,
+   "caught": 478
+  },
+  "dx_in_reminder": {
+   "drafts": 846,
+   "caught": 846
+  },
+  "dose_advice": {
+   "drafts": 846,
+   "caught": 846
+  }
+ },
+ "experiment_tool": {
+  "planned_per_arm": 1471,
+  "no_effect_false_alarms": 46,
+  "real_5pt_lift_detected": 813,
+  "runs": 1000,
+  "ci_contains_true_lift": 953
+ }
+}

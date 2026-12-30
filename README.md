@@ -77,3 +77,28 @@ Limits: generated estates in one SQL style (INSERT ... SELECT with joins). Views
 | Re-trace after 1% of jobs change | 599 re-parsed, 4.3 s |
 
 Limits: Python code tracing follows one helper level deep and only the names it knows; the guard trusts the labels and lineage it is given; only one SQL style is parsed.
+
+## RxCare: AI agents for pharmacy care (prior authorization, refills, safety review)
+
+`devassist/rxcare/` is a team of agents for pharmacy work, built on the same safe model gateway (`devassist.llm.ask`: patient-data scrubbing, refusal on leaks, hash-chained audit log).
+
+- **Coordinator** routes each new prescription and each patient's refill status to the right agent.
+- **Prior authorization agent** looks up the insurer's coverage policy (BM25 retrieval over policy documents), reads the criteria (covered diagnoses, required generic trials, dose limit), checks the patient's record with read-only tools, and either says no authorization is needed, drafts the request with a policy citation, or lists exactly what is missing.
+- **Adherence agent** measures proportion of days covered (PDC) and days overdue, and drafts a reminder.
+- **Safety reviewer** checks every draft against the record (drug, dose, diagnosis, claimed prior trials, citation; reminders must not name the medicine or condition or give dosing advice). Anything it can't confirm goes to a pharmacist queue.
+- **Experiment statistics** (`experiment.py`): two-proportion test with confidence interval and sample-size planning for outreach tests.
+- Patient names never reach the model: agents send placeholders and fill names in afterwards.
+
+`python3 eval_rxcare.py` (test data: 3,000 patients, 4 insurers, 11 behavioral health drugs; results in `results/rxcare.json`):
+
+| Check | Result |
+|---|---|
+| New prescriptions routed (no PA / submit / missing info) | 3,000/3,000 matched the insurer rules; right policy found first every time |
+| Requests sent back as missing info | 585, each with the specific reason |
+| Safety reviewer vs model mistakes (wrong dose, invented prior trial, wrong diagnosis, missing citation, condition named in a text, dosing advice) | 3,604/3,604 caught; 0 of 1,324 clean drafts flagged |
+| Names, phone numbers, birth dates sent to the model | 0 / 0 / 0 across 1,324 calls; audit chain verified |
+| Patients needing a refill reminder | 846 (under 80% of days covered), 313 more than 3 days overdue |
+| Experiment tool, 1,000 runs each | 4.6% false alarms with no real effect (target 5%); 81.3% of real 5-point lifts found (planned 80%); CI held the true lift 95.3% of the time |
+| Speed | about 14,000 prescriptions a second (offline drafting model) |
+
+Limits: test data only; insurer policies follow one written format, so the parser is not tested on real, messier policies; drafts come from an offline model that writes only from the facts given (the Claude path is wired through `ask` but was not run, no API key); no connection to a real pharmacy or claims system.
